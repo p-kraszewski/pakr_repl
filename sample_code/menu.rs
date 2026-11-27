@@ -134,7 +134,7 @@ pub const ROOT_CMD: Command = Root(&[
         description: Some("Set DNS servers"),
         next:        Some(&[Arg {
             name:        "SERVERS",
-            description: Some("comma-separated IPv4 addresses"),
+            description: Some("comma-separated distinct IPv4 addresses"),
             typ:         ArgType::IpV4List,
             default:     Some("DNS_SERVERS"),
             next:        None,

@@ -2051,6 +2051,44 @@ fn parses_comma_separated_ipv4_and_option_lists() {
 }
 
 #[test]
+/// Reject repeated IPv4 addresses while retaining input order and valid completions.
+fn ipv4_lists_reject_duplicates() {
+    let arg = Command::Arg {
+        name: "IPS",
+        description: None,
+        typ: ArgType::IpV4List,
+        default: Some("ips"),
+        next: None,
+    };
+    for restricted in [false, true] {
+        let env = DefaultsEnvironment::from([(
+            "ips".into(),
+            (restricted, BTreeSet::from(["192.0.2.1".into(), "192.0.2.2".into()])),
+        )]);
+        for value in [
+            "192.0.2.1,192.0.2.1",
+            r#""192.0.2.1, 192.0.2.2, 192.0.2.1""#,
+        ] {
+            let error = super::parse(&arg, value, Some(&env)).expect_err("duplicate address");
+            assert!(matches!(error, Error::InvalidArgument { .. }));
+            assert!(error.to_string().contains("without duplicates"));
+        }
+        assert_eq!(
+            super::parse(&arg, "192.0.2.2,192.0.2.1", Some(&env)).expect("distinct addresses"),
+            vec![ParsedElement::IpV4List(vec![
+                Ipv4Addr::new(192, 0, 2, 2),
+                Ipv4Addr::new(192, 0, 2, 1),
+            ])]
+        );
+        let prefix = "192.0.2.1,";
+        let mut completer = TreeCompleter::new(&arg, Some(&env));
+        let result = completer.complete(prefix, prefix.len());
+        let suggestions: Vec<_> = result.suggestions().iter().map(|s| s.value.as_str()).collect();
+        assert_eq!(suggestions, ["192.0.2.1,192.0.2.2"]);
+    }
+}
+
+#[test]
 /// Verify list defaults are type-checked and ambiguous branches are rejected.
 fn list_defaults_are_validated_and_list_branches_remain_ambiguous() {
     for typ in [ArgType::IpV4List, ArgType::AnyOf(&["valid"])] {

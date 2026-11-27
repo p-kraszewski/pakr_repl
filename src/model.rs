@@ -28,8 +28,9 @@ pub enum ArgType {
     Bool,
     /// An IPv4 address.
     IpV4,
-    /// One or more comma-separated IPv4 addresses. Whitespace around each
-    /// value is ignored; quote the entire list if it contains spaces.
+    /// One or more distinct comma-separated IPv4 addresses. Whitespace around
+    /// each value is ignored; quote the entire list if it contains spaces.
+    /// Duplicate addresses are rejected.
     IpV4List,
     /// An IPv4 address and prefix length from 0 to 32, without masking host bits.
     IpV4Cidr,
@@ -133,7 +134,7 @@ pub enum ParsedElement {
     Path(String),
     /// Parsed IPv4 address.
     IpV4(Ipv4Addr),
-    /// Parsed IPv4 addresses in input order, including duplicates.
+    /// Parsed distinct IPv4 addresses in input order.
     IpV4List(Vec<Ipv4Addr>),
     /// IPv4 address and prefix length in `0..=32`, without masking host bits.
     IpV4Cidr(Ipv4Addr, u8),

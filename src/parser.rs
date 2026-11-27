@@ -71,7 +71,7 @@ impl ArgType {
             Self::Text => "text".into(),
             Self::Bool => "yes or no (also true/false, on/off, enabled/disabled, 1/0)".into(),
             Self::IpV4 => "an IPv4 address".into(),
-            Self::IpV4List => "comma-separated IPv4 addresses".into(),
+            Self::IpV4List => "comma-separated IPv4 addresses without duplicates".into(),
             Self::IpV4Cidr => "an IPv4 address and prefix length (e.g. 192.0.2.1/24)".into(),
             Self::MAC => "a MAC address (e.g. 01:23:45:67:89:ab)".into(),
             Self::OneOf(options) => format!("one of {}", options.join(", ")),
@@ -109,11 +109,16 @@ impl ArgType {
             },
             Self::IpV4 => value.parse().ok().map(ParsedElement::IpV4),
             Self::IpV4List => {
-                value
-                    .split(',')
-                    .map(|part| part.trim().parse::<Ipv4Addr>().ok())
-                    .collect::<Option<Vec<_>>>()
-                    .map(ParsedElement::IpV4List)
+                let mut seen = HashSet::new();
+                let mut addresses = Vec::new();
+                for part in value.split(',') {
+                    let address = part.trim().parse::<Ipv4Addr>().ok()?;
+                    if !seen.insert(address) {
+                        return None;
+                    }
+                    addresses.push(address);
+                }
+                Some(ParsedElement::IpV4List(addresses))
             },
             Self::IpV4Cidr => {
                 let (address, prefix) = value.split_once('/')?;

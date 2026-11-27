@@ -101,6 +101,10 @@ its values instead, including when that entry is empty. `OneOf` returns
 matched case-insensitively and returned using their declared spelling.
 List completion operates on the current comma-separated member.
 
+`ArgType::IpV4List` accepts comma-separated, distinct IPv4 addresses and
+returns them in input order as `ParsedElement::IpV4List`. Duplicate addresses
+are rejected, including when whitespace differs between entries.
+
 `ArgType::Bool` produces `ParsedElement::Bool(bool)`. It accepts `yes`/`no`,
 `true`/`false`, `on`/`off`, `enabled`/`disabled`, and `1`/`0`
 (case-insensitive for letters). Completion offers the canonical `yes` and
