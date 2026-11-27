@@ -1,0 +1,19 @@
+[package]
+name = "pakr_repl"
+version = "1.0.0"
+authors = ["Pawel Kraszewski"]
+edition = "2024"
+description = "Tree-driven command parsing and interactive line editing for REPLs"
+license = "MIT OR Apache-2.0"
+keywords = ["repl", "cli", "parser", "completion"]
+categories = ["command-line-interface", "parser-implementations"]
+
+[dependencies]
+thiserror = { version = "2.0" }
+anyhow = { version = "1.0" }
+
+[target.'cfg(target_pointer_width = "32")'.dependencies]
+reedline = { version = "0.53" }
+
+[target.'cfg(not(target_pointer_width = "32"))'.dependencies]
+reedline = { version = "0.53", features = ["sqlite"] }
