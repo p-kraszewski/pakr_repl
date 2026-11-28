@@ -8,6 +8,7 @@ license = "MIT OR Apache-2.0"
 keywords = ["repl", "cli", "parser", "completion"]
 categories = ["command-line-interface", "parser-implementations"]
 repository = "https://github.com/p-kraszewski/pakr_repl.git"
+readme = "README.md"
 
 [dependencies]
 thiserror = { version = "2.0" }
