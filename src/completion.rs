@@ -18,11 +18,6 @@ pub struct TreeCompleter {
 }
 
 impl TreeCompleter {
-    /// Clone a tree and environment into an independently owned completer.
-    pub fn new(root: &Command, environment: Option<&DefaultsEnvironment>) -> Self {
-        Self::with_shared(root, Arc::new(RwLock::new(environment.cloned())))
-    }
-
     /// Clone the tree and share the environment with other editor components.
     pub(crate) fn with_shared(
         root: &Command,
@@ -35,9 +30,9 @@ impl TreeCompleter {
     }
 }
 
-/// Return alternatives, the partial token, and its replacement span at the cursor.
-/// Only complete tokens before the cursor are used to navigate the tree.
-/// Invalid cursor positions, input, or command trees yield `None`.
+/// Return alternatives, the partial token, and its replacement span at the
+/// cursor. Only complete tokens before the cursor are used to navigate the
+/// tree. Invalid cursor positions, input, or command trees yield `None`.
 fn completion_context<'a>(
     root: &'a Command,
     line: &str,
@@ -53,8 +48,8 @@ fn completion_context<'a>(
     }
     validate_siblings(nodes).ok()?;
     let (value, start, end) = if let Some(token) = current {
-        // Match only the prefix before the cursor, but replace the entire token,
-        // including any suffix after the cursor.
+        // Match only the prefix before the cursor, but replace the entire
+        // token, including any suffix after the cursor.
         let end = token_end(line, token.start);
         (token.value, token.start, end)
     } else {
@@ -139,8 +134,9 @@ impl Completer for TreeCompleter {
                     let values = entry
                         .into_iter()
                         .flat_map(|(_, values)| values.iter().map(String::as_str));
-                    // A present, empty entry suppresses declared option choices;
-                    // booleans always start with their canonical spellings.
+                    // A present, empty entry suppresses declared option
+                    // choices; booleans always start with their canonical
+                    // spellings.
                     let canonical: &[&str] = match typ {
                         ArgType::Bool => &["yes", "no"],
                         ArgType::OneOf(options) | ArgType::AnyOf(options) if entry.is_none() => {
@@ -180,8 +176,8 @@ impl Completer for TreeCompleter {
                             && select(nodes, &value, environment.as_ref())
                                 .is_ok_and(|selected| std::ptr::eq(selected, node))
                         {
-                            // Suggestions replace the whole token, so encode the
-                            // decoded value again for the tokenizer.
+                            // Suggestions replace the whole token, so encode
+                            // the decoded value again for the tokenizer.
                             let mut escaped: String = value
                                 .chars()
                                 .flat_map(|ch| {
@@ -227,11 +223,6 @@ pub struct TreeHinter {
 }
 
 impl TreeHinter {
-    /// Clone a tree and environment into an independently owned hinter.
-    pub fn new(root: &Command, environment: Option<&DefaultsEnvironment>) -> Self {
-        Self::with_shared(root, Arc::new(RwLock::new(environment.cloned())))
-    }
-
     /// Clone the tree and share the environment with other editor components.
     pub(crate) fn with_shared(
         root: &Command,
