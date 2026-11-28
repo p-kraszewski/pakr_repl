@@ -7,6 +7,7 @@ description = "Tree-driven command parsing and interactive line editing for REPL
 license = "MIT OR Apache-2.0"
 keywords = ["repl", "cli", "parser", "completion"]
 categories = ["command-line-interface", "parser-implementations"]
+repository = "https://github.com/p-kraszewski/pakr_repl.git"
 
 [dependencies]
 thiserror = { version = "2.0" }
