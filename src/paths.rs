@@ -1,7 +1,9 @@
-use crate::{ArgType, DefaultsEnvironment, ParsedElement};
-use crate::parser::lookup;
+use crate::{ArgType, DefaultsEnvironment, ParsedElement, parser::lookup};
 use reedline::Suggestion;
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 impl ArgType {
     /// Return the root environment key for a path selector.
@@ -43,9 +45,8 @@ impl ArgType {
             ));
         }
         let root_value = values.first().expect("exactly one root directory");
-        let root = fs::canonicalize(root_value).map_err(|error| {
-            format!("root directory {root_value:?} is invalid: {error}")
-        })?;
+        let root = fs::canonicalize(root_value)
+            .map_err(|error| format!("root directory {root_value:?} is invalid: {error}"))?;
         if !root.is_dir() {
             return Err(format!("root path {root_value:?} is not a directory"));
         }
@@ -62,12 +63,12 @@ impl ArgType {
         if value.is_empty()
             || value.contains('\\')
             || value.bytes().any(|byte| {
-                !(byte.is_ascii_alphanumeric()
-                    || matches!(byte, b'_' | b'-' | b'.' | b'/'))
+                !(byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b'/'))
             })
         {
             return Err(
-                "path may contain only ASCII letters, digits, underscores, hyphens, dots, and '/' separators"
+                "path may contain only ASCII letters, digits, underscores, hyphens, dots, and '/' \
+                 separators"
                     .into(),
             );
         }
@@ -79,12 +80,15 @@ impl ArgType {
             value.trim_start_matches('/').split('/').collect()
         };
         if components.iter().any(|component| component.is_empty())
-            || components.iter().any(|component| matches!(*component, "." | ".."))
-            || components.iter().any(|component| component.starts_with('.'))
+            || components
+                .iter()
+                .any(|component| matches!(*component, "." | ".."))
+            || components
+                .iter()
+                .any(|component| component.starts_with('.'))
         {
             return Err(
-                "path must not contain empty components, '.', '..', or hidden components"
-                    .into(),
+                "path must not contain empty components, '.', '..', or hidden components".into(),
             );
         }
 
@@ -101,13 +105,15 @@ impl ArgType {
         // Check the entered parent before resolving symlinks: a nested alias
         // pointing back to the root must not enable subdirectory navigation.
         if self.is_flat_file()
-            && !candidate.parent().is_some_and(|parent| is_root_path(parent, &root, root_value))
+            && !candidate
+                .parent()
+                .is_some_and(|parent| is_root_path(parent, &root, root_value))
         {
             return Err("subdirectories are not allowed for this file selector".into());
         }
 
         match self {
-            Self::ExistingFile(_, _) => {
+            Self::ExistingFile(..) => {
                 let resolved = fs::canonicalize(&candidate)
                     .map_err(|error| format!("cannot resolve file path {value:?}: {error}"))?;
                 if !resolved.starts_with(&root) {
@@ -133,12 +139,12 @@ impl ArgType {
                 }
                 path_result(&root, &resolved, *absolute)
             },
-            Self::NewFile(_, _) | Self::NewDirectory(_) => {
+            Self::NewFile(..) | Self::NewDirectory(_) => {
                 // The target does not exist yet, so canonicalize its existing
                 // parent instead of the full candidate.
-                let parent = candidate.parent().ok_or_else(|| {
-                    format!("new path {value:?} has no parent directory")
-                })?;
+                let parent = candidate
+                    .parent()
+                    .ok_or_else(|| format!("new path {value:?} has no parent directory"))?;
                 let parent_resolved = fs::canonicalize(parent).map_err(|error| {
                     format!("cannot resolve parent directory for {value:?}: {error}")
                 })?;
@@ -147,7 +153,9 @@ impl ArgType {
                         "parent directory for {value:?} is outside the root or is not a directory"
                     ));
                 }
-                let name = candidate.file_name().and_then(|name| name.to_str())
+                let name = candidate
+                    .file_name()
+                    .and_then(|name| name.to_str())
                     .ok_or_else(|| format!("new path {value:?} has no final component"))?;
                 if name.is_empty() || name.starts_with('.') || matches!(name, "." | "..") {
                     return Err(format!("invalid final path component {name:?}"));
@@ -157,7 +165,11 @@ impl ArgType {
                     Ok(_) => {
                         return Err(format!(
                             "path {value:?} already exists; a new {} is required",
-                            if matches!(self, Self::NewFile(_, _)) { "file" } else { "directory" }
+                            if matches!(self, Self::NewFile(_, _)) {
+                                "file"
+                            } else {
+                                "directory"
+                            }
                         ));
                     },
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
@@ -173,7 +185,8 @@ impl ArgType {
     }
 }
 
-/// Check whether a parent path denotes the canonical or configured root spelling.
+/// Check whether a parent path denotes the canonical or configured root
+/// spelling.
 fn is_root_path(path: &Path, root: &Path, root_value: &str) -> bool {
     // Accept either the canonical spelling or the configured root spelling,
     // without canonicalizing arbitrary nested paths back to the root.
@@ -281,9 +294,7 @@ pub(crate) fn path_completion_candidates(
     }
 
     let mut suggestions = Vec::new();
-    if base != root
-        && partial.is_empty()
-    {
+    if base != root && partial.is_empty() {
         // The completer replaces the whole token. Display `..`, but insert the
         // textual parent path, never a literal traversal component.
         let current = prefix.trim_end_matches('/');
@@ -316,9 +327,9 @@ pub(crate) fn path_completion_candidates(
             continue;
         };
         if file_name.starts_with('.')
-            || !file_name.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.')
-            })
+            || !file_name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
             || !file_name.starts_with(partial)
         {
             continue;
@@ -330,9 +341,10 @@ pub(crate) fn path_completion_candidates(
         let include = match typ {
             ArgType::ExistingFile(_, allow_subdirectories) => {
                 (is_dir && *allow_subdirectories)
-                    || (is_file && (*allow_subdirectories
-                        || fs::canonicalize(entry.path())
-                            .is_ok_and(|path| path.parent() == Some(root.as_path()))))
+                    || (is_file
+                        && (*allow_subdirectories
+                            || fs::canonicalize(entry.path())
+                                .is_ok_and(|path| path.parent() == Some(root.as_path()))))
             },
             ArgType::ExistingDirectory(_) => is_dir,
             ArgType::NewFile(_, allow_subdirectories) => is_dir && *allow_subdirectories,

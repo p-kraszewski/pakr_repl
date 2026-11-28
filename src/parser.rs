@@ -166,8 +166,8 @@ impl ArgType {
                     .filter(|n| range.contains(n))
                     .map(ParsedElement::Int)
             },
-            Self::ExistingFile(_, _)
-            | Self::NewFile(_, _)
+            Self::ExistingFile(..)
+            | Self::NewFile(..)
             | Self::ExistingDirectory(_)
             | Self::NewDirectory(_) => None,
         }
@@ -354,7 +354,8 @@ fn help_paths<'a>(
     Ok(())
 }
 
-/// Append usage, descriptions, argument types, and environment values for a path.
+/// Append usage, descriptions, argument types, and environment values for a
+/// path.
 fn render_help(
     path: &[(&Command, &[Command])],
     output: &mut String,
@@ -460,7 +461,8 @@ fn accepted(
     }
 }
 
-/// Resolve one input token among siblings, prioritizing commands over arguments.
+/// Resolve one input token among siblings, prioritizing commands over
+/// arguments.
 ///
 /// Returns an error for invalid trees, ambiguous matches, or rejected input.
 pub(crate) fn select<'a>(

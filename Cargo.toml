@@ -1,6 +1,6 @@
 [package]
 name = "pakr_repl"
-version = "1.0.0"
+version = "1.0.1"
 authors = ["Pawel Kraszewski"]
 edition = "2024"
 description = "Tree-driven command parsing and interactive line editing for REPLs"

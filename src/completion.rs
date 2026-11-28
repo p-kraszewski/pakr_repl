@@ -18,6 +18,15 @@ pub struct TreeCompleter {
 }
 
 impl TreeCompleter {
+    /// Create a completer for a command tree.
+    #[cfg(test)]
+    pub(crate) fn new(root: &Command, environment: Option<&DefaultsEnvironment>) -> Self {
+        Self {
+            root:        root.clone(),
+            environment: Arc::new(RwLock::new(environment.cloned())),
+        }
+    }
+
     /// Clone the tree and share the environment with other editor components.
     pub(crate) fn with_shared(
         root: &Command,
@@ -223,6 +232,16 @@ pub struct TreeHinter {
 }
 
 impl TreeHinter {
+    /// Create a hinter for a command tree.
+    #[cfg(test)]
+    pub(crate) fn new(root: &Command, environment: Option<&DefaultsEnvironment>) -> Self {
+        Self {
+            root:        root.clone(),
+            completion:  String::new(),
+            environment: Arc::new(RwLock::new(environment.cloned())),
+        }
+    }
+
     /// Clone the tree and share the environment with other editor components.
     pub(crate) fn with_shared(
         root: &Command,

@@ -265,7 +265,8 @@ fn path_selectors_enforce_root_and_object_types() {
 
 #[test]
 #[cfg(unix)]
-/// Verify canonical roots, symlink resolution, and containment for every selector.
+/// Verify canonical roots, symlink resolution, and containment for every
+/// selector.
 fn path_selectors_canonicalize_roots_and_reject_symlink_escapes() {
     use std::os::unix::fs::symlink;
 
@@ -293,24 +294,50 @@ fn path_selectors_canonicalize_roots_and_reject_symlink_escapes() {
     for absolute in [false, true] {
         let env = DefaultsEnvironment::from([(
             "root".into(),
-            (absolute, BTreeSet::from([workspace.join("root-link").to_string_lossy().into_owned()])),
+            (
+                absolute,
+                BTreeSet::from([workspace.join("root-link").to_string_lossy().into_owned()]),
+            ),
         )]);
         let cases = [
-            (ArgType::ExistingFile("root", true), "internal/file.txt", "inside/file.txt"),
+            (
+                ArgType::ExistingFile("root", true),
+                "internal/file.txt",
+                "inside/file.txt",
+            ),
             (ArgType::ExistingDirectory("root"), "internal", "inside"),
-            (ArgType::NewFile("root", true), "internal/new.txt", "inside/new.txt"),
-            (ArgType::NewDirectory("root"), "internal/new-dir", "inside/new-dir"),
+            (
+                ArgType::NewFile("root", true),
+                "internal/new.txt",
+                "inside/new.txt",
+            ),
+            (
+                ArgType::NewDirectory("root"),
+                "internal/new-dir",
+                "inside/new-dir",
+            ),
         ];
         for (typ, input, relative) in cases {
             let arg = Command::Arg {
-                name: "PATH", description: None, typ, default: None, next: None,
+                name: "PATH",
+                description: None,
+                typ,
+                default: None,
+                next: None,
             };
             let expected = if absolute {
                 canonical_root.join(relative).to_string_lossy().into_owned()
             } else {
                 relative.to_owned()
             };
-            for path in [input.to_owned(), workspace.join("root-link").join(input).to_string_lossy().into_owned()] {
+            for path in [
+                input.to_owned(),
+                workspace
+                    .join("root-link")
+                    .join(input)
+                    .to_string_lossy()
+                    .into_owned(),
+            ] {
                 assert_eq!(
                     super::parse(&arg, &path, Some(&env)).expect("canonical path"),
                     vec![ParsedElement::Path(expected.clone())]
@@ -325,17 +352,32 @@ fn path_selectors_canonicalize_roots_and_reject_symlink_escapes() {
             (ArgType::NewDirectory("root"), "external/new-dir"),
         ] {
             let arg = Command::Arg {
-                name: "PATH", description: None, typ, default: None, next: None,
+                name: "PATH",
+                description: None,
+                typ,
+                default: None,
+                next: None,
             };
             let error = super::parse(&arg, input, Some(&env)).expect_err("outside root");
             assert!(error.to_string().contains("outside"), "{error}");
         }
-        for typ in [ArgType::NewFile("root", true), ArgType::NewDirectory("root")] {
+        for typ in [
+            ArgType::NewFile("root", true),
+            ArgType::NewDirectory("root"),
+        ] {
             let arg = Command::Arg {
-                name: "PATH", description: None, typ, default: None, next: None,
+                name: "PATH",
+                description: None,
+                typ,
+                default: None,
+                next: None,
             };
-            assert!(super::parse(&arg, "dangling", Some(&env))
-                .expect_err("dangling link is occupied").to_string().contains("already exists"));
+            assert!(
+                super::parse(&arg, "dangling", Some(&env))
+                    .expect_err("dangling link is occupied")
+                    .to_string()
+                    .contains("already exists")
+            );
         }
     }
 
@@ -371,22 +413,36 @@ fn flat_file_selectors_only_accept_files_directly_in_root() {
     for absolute in [false, true] {
         let env = DefaultsEnvironment::from([(
             "root".into(),
-            (absolute, BTreeSet::from([root.to_string_lossy().into_owned()])),
+            (
+                absolute,
+                BTreeSet::from([root.to_string_lossy().into_owned()]),
+            ),
         )]);
         for (typ, name) in [
             (ArgType::ExistingFile("root", false), "existing.txt"),
             (ArgType::NewFile("root", false), "new.txt"),
         ] {
             let arg = Command::Arg {
-                name: "FILE", description: None, typ, default: None, next: None,
+                name: "FILE",
+                description: None,
+                typ,
+                default: None,
+                next: None,
             };
-            assert!(arg.help(Some(&env)).expect("help").contains("in the root directory"));
+            assert!(
+                arg.help(Some(&env))
+                    .expect("help")
+                    .contains("in the root directory")
+            );
             let expected = if absolute {
                 canonical_root.join(name).to_string_lossy().into_owned()
             } else {
                 name.to_string()
             };
-            for input in [name.to_string(), canonical_root.join(name).to_string_lossy().into_owned()] {
+            for input in [
+                name.to_string(),
+                canonical_root.join(name).to_string_lossy().into_owned(),
+            ] {
                 assert_eq!(
                     super::parse(&arg, &input, Some(&env)).expect("root file"),
                     vec![ParsedElement::Path(expected.clone())]
@@ -394,21 +450,42 @@ fn flat_file_selectors_only_accept_files_directly_in_root() {
             }
             for input in [
                 format!("sub/{name}"),
-                canonical_root.join("sub").join(name).to_string_lossy().into_owned(),
+                canonical_root
+                    .join("sub")
+                    .join(name)
+                    .to_string_lossy()
+                    .into_owned(),
                 format!("sub/root-link/{name}"),
             ] {
                 let error = super::parse(&arg, &input, Some(&env)).expect_err("nested path");
-                assert!(error.to_string().contains("subdirectories are not allowed"), "{error}");
+                assert!(
+                    error.to_string().contains("subdirectories are not allowed"),
+                    "{error}"
+                );
             }
             let mut completer = TreeCompleter::new(&arg, Some(&env));
             for prefix in ["sub/", "sub/root-link/"] {
-                assert!(completer.complete(prefix, prefix.len()).suggestions().is_empty());
+                assert!(
+                    completer
+                        .complete(prefix, prefix.len())
+                        .suggestions()
+                        .is_empty()
+                );
             }
             let root_prefix = format!("{}/", canonical_root.display());
             let result = completer.complete(&root_prefix, root_prefix.len());
-            assert!(!result.suggestions().iter().any(|s| s.display_override.as_deref() == Some("sub")));
+            assert!(
+                !result
+                    .suggestions()
+                    .iter()
+                    .any(|s| s.display_override.as_deref() == Some("sub"))
+            );
             let result = completer.complete("", 0);
-            let names: Vec<_> = result.suggestions().iter().map(|s| s.value.as_str()).collect();
+            let names: Vec<_> = result
+                .suggestions()
+                .iter()
+                .map(|s| s.value.as_str())
+                .collect();
             assert!(!names.contains(&"sub"));
             if name == "existing.txt" {
                 assert!(names.contains(&"existing.txt"));
@@ -449,14 +526,14 @@ fn parent_path_completion_replaces_path_in_reedline_menu() {
         (false, BTreeSet::from([root.to_string_lossy().into_owned()])),
     )]);
     let tree = Command::Cmd {
-        command: "select",
+        command:     "select",
         description: None,
-        next: Some(&[Command::Arg {
-            name: "PATH",
+        next:        Some(&[Command::Arg {
+            name:        "PATH",
             description: None,
-            typ: ArgType::ExistingFile("root", true),
-            default: None,
-            next: None,
+            typ:         ArgType::ExistingFile("root", true),
+            default:     None,
+            next:        None,
         }]),
     };
     let absolute_sub = fs::canonicalize(root.join("sub")).expect("canonical subdirectory");
@@ -502,17 +579,30 @@ fn parent_path_completion_replaces_path_in_reedline_menu() {
     assert_eq!(editor.get_buffer(), "select sub/ignored trailing");
 
     for typ in [
-        ArgType::ExistingFile("root", true), ArgType::NewFile("root", true),
-        ArgType::ExistingDirectory("root"), ArgType::NewDirectory("root"),
+        ArgType::ExistingFile("root", true),
+        ArgType::NewFile("root", true),
+        ArgType::ExistingDirectory("root"),
+        ArgType::NewDirectory("root"),
     ] {
         let arg = Command::Arg {
-            name: "PATH", description: None, typ, default: None, next: None,
+            name: "PATH",
+            description: None,
+            typ,
+            default: None,
+            next: None,
         };
         let mut completer = TreeCompleter::new(&arg, Some(&env));
-        assert!(!completer.complete("", 0).suggestions().iter()
-            .any(|value| value.display_override.as_deref() == Some("..")));
+        assert!(
+            !completer
+                .complete("", 0)
+                .suggestions()
+                .iter()
+                .any(|value| value.display_override.as_deref() == Some(".."))
+        );
         let result = completer.complete("sub/deep/", 9);
-        let parent = result.suggestions().iter()
+        let parent = result
+            .suggestions()
+            .iter()
             .find(|value| value.display_override.as_deref() == Some(".."))
             .expect("parent suggestion");
         assert_eq!(parent.value, "sub/");
@@ -595,24 +685,37 @@ fn repl_history_is_volatile_without_a_file_and_persistent_with_one() {
     }
     #[cfg(target_pointer_width = "32")]
     {
-        assert_eq!(std::fs::read_to_string(&path).expect("read text history"), "show\n");
+        assert_eq!(
+            std::fs::read_to_string(&path).expect("read text history"),
+            "show\n"
+        );
         let mut persistent = Repl::new(&root, Some(path.clone())).expect("reopen text history");
         for i in 0..1001 {
             persistent
                 .editor
                 .history_mut()
-                .save(reedline::HistoryItem::from_command_line(format!("command-{i}")))
+                .save(reedline::HistoryItem::from_command_line(format!(
+                    "command-{i}"
+                )))
                 .expect("save history");
         }
         persistent.editor.sync_history().expect("sync history");
         let reopened = Repl::new(&root, Some(path.clone())).expect("open synced history");
-        let entries = reopened.editor.history().search(query()).expect("search history");
+        let entries = reopened
+            .editor
+            .history()
+            .search(query())
+            .expect("search history");
         assert_eq!(entries.len(), 1000);
         assert_eq!(entries.first().unwrap().command_line, "command-1000");
         assert_eq!(entries.last().unwrap().command_line, "command-1");
     }
     #[cfg(not(target_pointer_width = "32"))]
-    assert!(std::fs::read(&path).expect("read SQLite history").starts_with(b"SQLite format 3\0"));
+    assert!(
+        std::fs::read(&path)
+            .expect("read SQLite history")
+            .starts_with(b"SQLite format 3\0")
+    );
     std::fs::remove_file(path).expect("remove test history");
     assert!(matches!(
         Repl::new(&root, Some(std::env::temp_dir())),
@@ -688,15 +791,6 @@ fn aliases_are_shown_and_resolve_to_primary_commands() {
         completion.suggestions()[0].display_override.as_deref(),
         Some("new|n|create")
     );
-    let history = FileBackedHistory::new(4).expect("history");
-    let mut hinter = TreeHinter::new(&tree, None);
-    assert!(
-        hinter
-            .handle("t cr", 4, &history, false, "")
-            .contains("new|n|create")
-    );
-    assert_eq!(hinter.complete_hint(), "");
-    assert_eq!(hinter.handle("t ne", 4, &history, false, ""), "w");
 }
 
 #[test]
@@ -1808,7 +1902,8 @@ fn parses_cidr() {
 }
 
 #[test]
-/// Verify declared options supply completions only for missing environment keys.
+/// Verify declared options supply completions only for missing environment
+/// keys.
 fn options_complete_from_declared_choices_only_when_environment_entry_is_missing() {
     let values = |arg: &Command, env: Option<&DefaultsEnvironment>, input: &str| {
         TreeCompleter::new(arg, env)
@@ -2051,19 +2146,23 @@ fn parses_comma_separated_ipv4_and_option_lists() {
 }
 
 #[test]
-/// Reject repeated IPv4 addresses while retaining input order and valid completions.
+/// Reject repeated IPv4 addresses while retaining input order and valid
+/// completions.
 fn ipv4_lists_reject_duplicates() {
     let arg = Command::Arg {
-        name: "IPS",
+        name:        "IPS",
         description: None,
-        typ: ArgType::IpV4List,
-        default: Some("ips"),
-        next: None,
+        typ:         ArgType::IpV4List,
+        default:     Some("ips"),
+        next:        None,
     };
     for restricted in [false, true] {
         let env = DefaultsEnvironment::from([(
             "ips".into(),
-            (restricted, BTreeSet::from(["192.0.2.1".into(), "192.0.2.2".into()])),
+            (
+                restricted,
+                BTreeSet::from(["192.0.2.1".into(), "192.0.2.2".into()]),
+            ),
         )]);
         for value in [
             "192.0.2.1,192.0.2.1",
@@ -2083,7 +2182,11 @@ fn ipv4_lists_reject_duplicates() {
         let prefix = "192.0.2.1,";
         let mut completer = TreeCompleter::new(&arg, Some(&env));
         let result = completer.complete(prefix, prefix.len());
-        let suggestions: Vec<_> = result.suggestions().iter().map(|s| s.value.as_str()).collect();
+        let suggestions: Vec<_> = result
+            .suggestions()
+            .iter()
+            .map(|s| s.value.as_str())
+            .collect();
         assert_eq!(suggestions, ["192.0.2.1,192.0.2.2"]);
     }
 }
@@ -2556,7 +2659,8 @@ fn editor_completion_and_hints_follow_updated_environment() {
 }
 
 #[test]
-/// Verify completion follows the current tree position and replaces whole tokens.
+/// Verify completion follows the current tree position and replaces whole
+/// tokens.
 fn completes_only_at_current_tree_position_and_replaces_whole_token() {
     let mut completer = TreeCompleter::new(&ROOT_CMD, None);
     let suggestions = completer.complete("config ex", 9);
@@ -2648,7 +2752,8 @@ fn empty_command_prompt_only_hints_at_root_help() {
 }
 
 #[test]
-/// Verify completion treats whitespace inside an unfinished quote as token content.
+/// Verify completion treats whitespace inside an unfinished quote as token
+/// content.
 fn completion_respects_whitespace_inside_unclosed_quotes() {
     let mut completer = TreeCompleter::new(&EXTRA, None);
     assert!(

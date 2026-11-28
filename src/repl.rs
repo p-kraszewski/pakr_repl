@@ -132,9 +132,9 @@ impl Prompt for TextPrompt<'_> {
 impl Repl {
     /// Create an editor for a clone of `root`.
     ///
-    /// `history_file` selects persistent history; `None` keeps history in memory
-    /// for this instance. Persistent history uses SQLite except on 32-bit
-    /// targets, where Reedline uses a text file limited to 1000 entries.
+    /// `history_file` selects persistent history; `None` keeps history in
+    /// memory for this instance. Persistent history uses SQLite except on
+    /// 32-bit targets, where Reedline uses a text file limited to 1000 entries.
     /// Opening a text history file retains only its most recent 1000 entries.
     /// The formats are incompatible; use separate files for each. Returns
     /// [`Error::History`] if the history cannot be opened.
@@ -344,8 +344,8 @@ impl Repl {
     /// `None` retains it.
     ///
     /// Ctrl-C returns [`Error::Interrupted`], and Ctrl-D returns
-    /// [`Error::EndOfInput`]. Other editor signals and I/O failures are returned
-    /// as [`Error::EditorSignal`] and [`Error::Editor`], respectively.
+    /// [`Error::EndOfInput`]. Other editor signals and I/O failures are
+    /// returned as [`Error::EditorSignal`] and [`Error::Editor`], respectively.
     /// On 32-bit targets, history is synchronized after a successful editor
     /// read and before the input or signal is processed. A sync failure returns
     /// [`Error::History`] instead of the parsed command or terminal signal.

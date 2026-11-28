@@ -19,11 +19,13 @@ include!("../sample_code/menu.rs");
 /// File selectors use the current directory as their root; configuration
 /// paths are returned relative to it, and backup paths are absolute.
 /// Command history persists in an architecture-specific file under `/tmp`.
-pub fn main() -> anyhow::Result<()> {
+pub fn main() -> pakr_repl::Result<()> {
     #[cfg(target_pointer_width = "32")]
     let history_path = "/tmp/repl_demo_hist.txt";
+
     #[cfg(not(target_pointer_width = "32"))]
     let history_path = "/tmp/repl_demo_hist.db";
+
     let mut repl = Repl::new(&ROOT_CMD, Some(history_path.into()))?;
     let stdout = io::stdout();
     let stderr = io::stderr();
@@ -38,10 +40,10 @@ pub fn main() -> anyhow::Result<()> {
 
 /// Populate the demo's suggestions, restrictions, and filesystem roots.
 /// Returns an error if the root is not UTF-8 or an entry already exists.
-fn configure_environment(repl: &mut Repl, root: &Path) -> anyhow::Result<()> {
+fn configure_environment(repl: &mut Repl, root: &Path) -> pakr_repl::Result<()> {
     let root = root
         .to_str()
-        .ok_or_else(|| io::Error::other("configuration root is not UTF-8"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::Other, "configuration root is not UTF-8"))?;
     for (key, flag, values) in [
         ("INTERFACES", true, vec!["wan0", "lan0"]),
         ("HOSTNAMES", false, vec!["router", "gateway"]),
@@ -152,12 +154,30 @@ mod tests {
         let root = std::env::temp_dir();
         configure_environment(&mut repl, &root).expect("configure environment");
         let env = pakr_repl::DefaultsEnvironment::from([
-            ("CONFIG_ROOT".into(), repl.env_get("CONFIG_ROOT").expect("config root")),
-            ("BACKUP_ROOT".into(), repl.env_get("BACKUP_ROOT").expect("backup root")),
-            ("INTERFACES".into(), repl.env_get("INTERFACES").expect("interfaces")),
-            ("HOSTNAMES".into(), repl.env_get("HOSTNAMES").expect("hostnames")),
-            ("DNS_SERVERS".into(), repl.env_get("DNS_SERVERS").expect("DNS servers")),
-            ("SERVICES".into(), repl.env_get("SERVICES").expect("services")),
+            (
+                "CONFIG_ROOT".into(),
+                repl.env_get("CONFIG_ROOT").expect("config root"),
+            ),
+            (
+                "BACKUP_ROOT".into(),
+                repl.env_get("BACKUP_ROOT").expect("backup root"),
+            ),
+            (
+                "INTERFACES".into(),
+                repl.env_get("INTERFACES").expect("interfaces"),
+            ),
+            (
+                "HOSTNAMES".into(),
+                repl.env_get("HOSTNAMES").expect("hostnames"),
+            ),
+            (
+                "DNS_SERVERS".into(),
+                repl.env_get("DNS_SERVERS").expect("DNS servers"),
+            ),
+            (
+                "SERVICES".into(),
+                repl.env_get("SERVICES").expect("services"),
+            ),
         ]);
         assert!(pakr_repl::parse(&ROOT_CMD, "interface wan0 mtu 1500", Some(&env)).is_ok());
         assert!(pakr_repl::parse(&ROOT_CMD, "interface unknown mtu 1500", Some(&env)).is_err());

@@ -32,7 +32,8 @@ pub enum ArgType {
     /// each value is ignored; quote the entire list if it contains spaces.
     /// Duplicate addresses are rejected.
     IpV4List,
-    /// An IPv4 address and prefix length from 0 to 32, without masking host bits.
+    /// An IPv4 address and prefix length from 0 to 32, without masking host
+    /// bits.
     IpV4Cidr,
     /// Six colon-separated hexadecimal octets.
     MAC,
@@ -95,7 +96,8 @@ pub enum Command {
     },
     /// A literal command, optionally followed by further input.
     Cmd {
-        /// Primary command name accepted in the input and returned by the parser.
+        /// Primary command name accepted in the input and returned by the
+        /// parser.
         command:     &'static str,
         /// Optional description displayed in help and hints.
         description: Option<&'static str>,
@@ -164,7 +166,8 @@ pub enum Error {
     /// Input did not match any available command or argument.
     #[error("unexpected input {0:?}")]
     UnexpectedInput(String),
-    /// Input ended before a complete command; the string describes what is expected.
+    /// Input ended before a complete command; the string describes what is
+    /// expected.
     #[error("missing input; expected {0}")]
     MissingInput(String),
     /// An argument value failed its type or environment restrictions.
