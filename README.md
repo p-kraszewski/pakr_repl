@@ -13,6 +13,8 @@ provide interactive completion and hints with [reedline](https://crates.io/crate
 - Runtime suggestions or restrictions for argument values.
 - In-memory command history, or persistent SQLite or text-file history.
 - Non-interactive parsing without a terminal.
+- Compatible with `i686-unknown-linux-musl` and `x86_64-unknown-linux-musl` to make static binaries for all your
+  embedded needs.
 
 ## Installation
 
